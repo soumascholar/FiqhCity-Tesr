@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiqhCity Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-sand: #E3D8C1;
+            --color-ivory: #FDF6E3;
+            --color-brown: #654321;
+            --color-gold: #B8860B;
+            --color-dark: #3a2e1e;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--color-ivory);
+            color: var(--color-dark);
+        }
+
+        /* --- Bilingual Support --- */
+        [lang="ar"] {
+            direction: rtl;
+        }
+        [lang="ar"] .logo-container {
+            flex-direction: row-reverse;
+        }
+        [lang="ar"] nav a {
+             margin: 0 0 0 1.5rem; /* ml-6 */
+        }
+        [lang="en"] nav a {
+            margin: 0 1.5rem 0 0; /* mr-6 */
+        }
+        [lang="ar"] .options label {
+            margin-right: 0.5rem;
+            margin-left: 1rem;
+        }
+        [lang="en"] .options label {
+            margin-left: 0.5rem;
+            margin-right: 1rem;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--color-gold);
+            transition: width 0.3s ease;
+        }
+        .nav-link.active::after, .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .hero-bg {
+            background-image: url('https://images.unsplash.com/photo-1596249591491-b44a11599f69?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .progress-bar-container {
+            background-color: var(--color-sand);
+            border-radius: 9999px;
+            overflow: hidden;
+            height: 1.25rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 1s ease-in-out;
+            text-align: right;
+            padding-right: 0.5rem;
+            color: white;
+            font-size: 0.75rem;
+            line-height: 1.25rem;
+        }
+
+        .result-item.strong .progress-bar { background-color: #2E7D32; } /* Green */
+        .result-item.medium .progress-bar { background-color: #F57F17; } /* Yellow */
+        .result-item.weak .progress-bar { background-color: #C62828; } /* Red */
+        
+        /* Questionnaire Styles */
+        .questionnaire-fieldset {
+            border: 1px solid var(--color-sand);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            background-color: #ffffff;
+        }
+        .questionnaire-legend {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--color-brown);
+            padding: 0 0.5rem;
+        }
+        .question-block {
+            padding: 1rem 0;
+            border-bottom: 1px dashed var(--color-sand);
+        }
+        .question-block:last-child {
+            border-bottom: none;
+        }
+        .question-block label.question-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+        .options input[type="radio"] {
+            accent-color: var(--color-gold);
+        }
+
+        /* Results List Styles */
+        #results-strengths li, #results-improvements li {
+            position: relative;
+            padding: 0.5rem 0;
+            [lang="en"] & { padding-left: 1.75rem; }
+            [lang="ar"] & { padding-right: 1.75rem; }
+        }
+        #results-strengths li::before {
+            content: '✔';
+            color: #2E7D32;
+            position: absolute;
+            font-weight: bold;
+            [lang="en"] & { left: 0; }
+            [lang="ar"] & { right: 0; }
+        }
+        #results-improvements li::before {
+            content: '✖';
+            color: #C62828;
+            position: absolute;
+            font-weight: bold;
+            [lang="en"] & { left: 0; }
+            [lang="ar"] & { right: 0; }
+        }
+
+        /* Drop Zone */
+        .drop-zone {
+            border: 3px dashed var(--color-sand);
+            transition: all 0.3s ease;
+        }
+        .drop-zone.dragover {
+            border-color: var(--color-gold);
+            background-color: #fffaf0;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur-sm sticky top-0 z-50 shadow-sm">
+            <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <!-- Logo -->
+                <a href="#" class="logo-container flex items-center space-x-2" data-page-link="home">
+                    <svg class="h-8 w-8 text-var(--color-brown)" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10h.01M15 10h.01M12 6v.01M12 18v-6" />
+                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.872 15.128a9 9 0 0 1 14.256 0M15.128 4.872a9 9 0 0 1 0 14.256M4.872 4.872a9 9 0 0 1 14.256 14.256" />
+                    </svg>
+                    <span class="text-xl font-bold text-var(--color-brown)">FiqhCity Test</span>
+                </a>
+
+                <!-- Navigation & Language Toggle -->
+                <div class="flex items-center">
+                    <nav class="hidden md:flex items-center">
+                        <a href="#" class="nav-link text-gray-700 hover:text-var(--color-gold) active" data-page-link="home" data-translate-key="nav_home">Home</a>
+                        <a href="#" class="nav-link text-gray-700 hover:text-var(--color-gold)" data-page-link="about" data-translate-key="nav_about">About</a>
+                        <a href="#" class="nav-link text-gray-700 hover:text-var(--color-gold)" data-page-link="test" data-translate-key="nav_test">Test</a>
+                    </nav>
+                    <div class="border-l border-gray-300 mx-4 h-6"></div>
+                    <!-- Language Toggle -->
+                    <div class="flex items-center space-x-2 text-sm font-semibold">
+                        <button id="lang-en" class="text-var(--color-gold)">EN</button>
+                        <span>|</span>
+                        <button id="lang-ar" class="text-gray-400 hover:text-var(--color-gold)">AR</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow">
+            <!-- Home Page -->
+            <section id="home" class="page active">
+                <div class="hero-bg h-[calc(100vh-80px)] flex items-center justify-center">
+                    <div class="text-center text-white bg-black/50 p-10 rounded-lg backdrop-blur-sm">
+                        <h1 class="text-4xl md:text-6xl font-bold mb-4" data-translate-key="home_title">FiqhCity Test: Reading Islamic Urban Heritage through AI</h1>
+                        <p class="text-lg md:text-xl mb-8" data-translate-key="home_subtitle">A digital bridge between Fiqh al-ʿImrān and archaeology.</p>
+                        <button class="bg-var(--color-gold) text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-opacity-90 transition-all transform hover:scale-105" data-page-link="test" data-translate-key="home_button">Start the Test</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Page (Updated Content) -->
+            <section id="about" class="page">
+                 <div class="container mx-auto px-6 py-16 max-w-4xl">
+                    <h2 class="text-4xl font-bold text-var(--color-brown) mb-6" data-translate-key="about_title">About Fiqh al-ʿImrān</h2>
+                    <div class="space-y-6 text-lg text-gray-800 leading-relaxed">
+                        <p data-translate-key="about_p1">Fiqh al-ʿImrān (Islamic Urban Jurisprudence) is the specialized science concerned with deriving architectural and urban planning principles directly from Islamic legal sources. It aims to ensure that the built environment facilitates worship, protects the community, and aligns with the higher objectives (Maqāṣid) of Shari'ah.</p>
+                        <p data-translate-key="about_p2">Its primary sources are textual (Naqliyyah) such as the Qur'an and Sunnah, and rational (ʿAqliyyah) such as consensus (Ijmāʿ), analogy (Qiyās), and custom (ʿUrf). These sources establish foundational rules for urban life, from the purity of land to the rights of neighbors.</p>
+                        <p data-translate-key="about_p3">A critical role is played by "Nawāzil" literature (collections of fatwas on new issues) and books of jurisprudence, such as "Al-Mi'yār al-Mu'rib" by al-Wansharīsī. These texts provide practical solutions to real-world architectural problems, such as resolving disputes over shared walls, preventing visual harm ("ḍarar al-kashf") from minarets, and managing water resources, thereby shaping the physical form of the Islamic city.</p>
+                        <p class="pt-4 border-t border-var(--color-sand)" data-translate-key="about_dev">Developed by Keltoum Kouaouci, MA Student in Islamic Archaeology.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Test Page (Merged Concept) -->
+            <section id="test" class="page">
+                <div class="container mx-auto px-6 py-12">
+                    <div id="test-container" class="max-w-7xl mx-auto">
+                        
+                        <!-- 1. Upload Container -->
+                        <div id="upload-container">
+                            <h2 class="text-3xl font-bold text-var(--color-brown) mb-2 text-center" data-translate-key="test_upload_title">Start Your Visual Analysis</h2>
+                            <p class="text-center text-gray-600 mb-8" data-translate-key="test_upload_prompt">Upload an image of the mosque you wish to analyze.</p>
+                            
+                            <!-- Drop Zone -->
+                            <div id="drop-zone" class="drop-zone bg-white rounded-lg p-10 text-center cursor-pointer max-w-3xl mx-auto">
+                                <input type="file" id="file-input" class="hidden" accept="image/*">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <p class="mt-4 text-gray-600" data-translate-key="test_drop_zone_text">Drag & drop a file here or <span class="font-semibold text-var(--color-gold)">click to upload</span></p>
+                            </div>
+
+                            <div class="text-center my-8">
+                                <span class="text-gray-500" data-translate-key="or_divider">or</span>
+                            </div>
+
+                            <div class="text-center mb-8">
+                                <button id="show-case-study-btn" class="bg-var(--color-gold) text-white font-bold py-2 px-6 rounded-lg hover:bg-opacity-90 transition-all" data-translate-key="show_case_study">Show Applied Case Study</button>
+                            </div>
+                        </div>
+
+                        <!-- 2. Analysis Container (Image + Questionnaire) -->
+                        <div id="analysis-container" class="hidden">
+                            <h2 class="text-3xl font-bold text-var(--color-brown) mb-2 text-center" data-translate-key="test_title">Fiqh-based Mosque Analysis</h2>
+                            <p class="text-center text-gray-600 mb-8" data-translate-key="test_subtitle">Use the questionnaire below to analyze the image based on Fiqh al-ʿImrān principles.</p>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <!-- Column 1: Image Display -->
+                                <div class="sticky top-24 h-max">
+                                    <div id="image-display-area" class="bg-white p-4 rounded-lg shadow-md">
+                                        <img id="uploaded-image" src="" alt="Analyzed Mosque" class="w-full h-auto max-h-[70vh] object-contain rounded-md">
+                                    </div>
+                                    <button id="change-image-btn" class="w-full mt-4 bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all" data-translate-key="change_image_button">Change Image</button>
+                                </div>
+
+                                <!-- Column 2: Questionnaire -->
+                                <div id="questionnaire-form" class="max-w-4xl">
+                                    <form id="fiqh-questionnaire">
+                                        <!-- Section 1: Location -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_1_title">Section 1: Location and Position</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q1_1">Is the land the mosque is built on pure (tāhirah) and not usurped (maghṣūbah)?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q1_1" value="yes" id="q1_1_yes" required><label for="q1_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q1_1" value="no" id="q1_1_no"><label for="q1_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q1_1" value="na" id="q1_1_na"><label for="q1_1_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q1_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q1_1_desc" name="q1_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q1_2">Is the mosque located away from graves, in accordance with the prohibition?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q1_2" value="yes" id="q1_2_yes" required><label for="q1_2_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q1_2" value="no" id="q1_2_no"><label for="q1_2_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q1_2" value="na" id="q1_2_na"><label for="q1_2_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q1_2_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q1_2_desc" name="q1_2_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Section 2: Doors -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_2_title">Section 2: Doors and Entrances</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q2_1">Do the doors allow worshippers in a hurry to exit without cutting through rows of prayer?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q2_1" value="yes" id="q2_1_yes" required><label for="q2_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q2_1" value="no" id="q2_1_no"><label for="q2_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q2_1" value="na" id="q2_1_na"><label for="q2_1_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q2_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q2_1_desc" name="q2_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+                                        
+                                        <!-- Section 3: Prayer Hall -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_3_title">Section 3: Prayer Hall (Qāʿat al-Ṣalāh)</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q3_1">Is the depth (qibla-wall to back) greater than its width to facilitate row-forming (taṣāff)?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q3_1" value="yes" id="q3_1_yes" required><label for="q3_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q3_1" value="no" id="q3_1_no"><label for="q3_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q3_1" value="na" id="q3_1_na"><label for="q3_1_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q3_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q3_1_desc" name="q3_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q3_2">Is the number of columns minimized to avoid cutting off prayer rows?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q3_2" value="yes" id="q3_2_yes" required><label for="q3_2_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q3_2" value="no" id="q3_2_no"><label for="q3_2_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q3_2" value="na" id="q3_2_na"><label for="q3_2_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q3_2_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q3_2_desc" name="q3_2_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Section 4: Mihrab -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_4_title">Section 4: Mihrab (Qibla Niche)</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q4_1">If a Qibla error was discovered, was it corrected (e.g., by adjusting rows, not just the niche)?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q4_1" value="yes" id="q4_1_yes" required><label for="q4_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q4_1" value="no" id="q4_1_no"><label for="q4_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q4_1" value="na" id="q4_1_na"><label for="q4_1_na" data-translate-key="option_na">N/A</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q4_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q4_1_desc" name="q4_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Section 5: Courtyard (Sahn) -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_5_title">Section 5: Courtyard (Ṣaḥn)</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q5_1">Is the courtyard free of trees or fountains that could cause harm or distraction?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q5_1" value="yes" id="q5_1_yes" required><label for="q5_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q5_1" value="no" id="q5_1_no"><label for="q5_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q5_1" value="na" id="q5_1_na"><label for="q5_1_na" data-translate-key="option_na">Unsure</Glabel>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q5_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q5_1_desc" name="q5_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Section 6: Minaret -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_6_title">Section 6: Minaret (Miʾdhanah)</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q6_1">Is the minaret designed with barriers or narrow openings to prevent "visual harm" (ḍarar al-kashf) to neighbors?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q6_1" value="yes" id="q6_1_yes" required><label for="q6_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q6_1" value="no" id="q6_1_no"><label for="q6_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q6_1" value="na" id="q6_1_na"><label for="q6_1_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q6_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q6_1_desc" name="q6_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Section 7: Decoration -->
+                                        <fieldset class="questionnaire-fieldset">
+                                            <legend class="questionnaire-legend" data-translate-key="section_7_title">Section 7: Decoration (Zakhrafah)</legend>
+                                            <div class="question-block">
+                                                <label class="question-label" data-translate-key="q7_1">Is the decoration simple, non-distracting, and free of images of animate beings?</label>
+                                                <div class="options mt-3">
+                                                    <input type="radio" name="q7_1" value="yes" id="q7_1_yes" required><label for="q7_1_yes" data-translate-key="option_yes">Yes</label>
+                                                    <input type="radio" name="q7_1" value="no" id="q7_1_no"><label for="q7_1_no" data-translate-key="option_no">No</label>
+                                                    <input type="radio" name="q7_1" value="na" id="q7_1_na"><label for="q7_1_na" data-translate-key="option_na">Unsure</label>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <label for="q7_1_desc" class="block text-sm font-medium text-gray-600" data-translate-key="option_desc_label">Description (Optional)</label>
+                                                    <textarea id="q7_1_desc" name="q7_1_desc" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-var(--color-gold) focus:ring-var(--color-gold) sm:text-sm" placeholder-key="option_desc_placeholder"></textarea>
+                                                </div>
+                                            </div>
+                                        </fieldset>
+
+                                        <!-- Run Button -->
+                                        <div class="mt-8 text-center">
+                                            <button id="calculate-results-btn" type="submit" class="w-full bg-var(--color-brown) text-white font-bold py-3 px-12 rounded-lg text-lg hover:bg-opacity-90 transition-all" data-translate-key="calculate_button">Calculate Results</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Results -->
+                        <div id="results-state" class="hidden">
+                             <h2 id="results-title" class="text-3xl font-bold text-var(--color-brown) mb-8 text-center" data-translate-key="test_results_title">Analysis Report</h2>
+                             <div id="results-content" class="bg-white rounded-lg shadow-md p-8 max-w-4xl mx-auto">
+                                <!-- Results will be injected here -->
+                             </div>
+                             <div class="mt-8 text-center max-w-4xl mx-auto">
+                                <button id="back-to-questionnaire-btn" class="bg-var(--color-gold) text-white font-bold py-2 px-6 rounded-lg hover:bg-opacity-90 transition-all" data-translate-key="back_to_questionnaire">Start New Analysis</button>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+            <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE MANAGEMENT ---
+            const state = {
+                currentPage: 'home',
+                currentLanguage: 'en',
+                uploadedImageSrc: null,
+            };
+
+            // --- TRANSLATIONS (Updated & Expanded) ---
+            const translations = {
+                en: {
+                    // Nav
+                    nav_home: "Home",
+                    nav_about: "About",
+                    nav_test: "Test",
+                    // Home
+                    home_title: "FiqhCity Test: Reading Islamic Urban Heritage through AI",
+                    home_subtitle: "A digital bridge between Fiqh al-ʿImrān and archaeology.",
+                    home_button: "Start the Test",
+                    // About (Updated)
+                    about_title: "About Fiqh al-ʿImrān",
+                    about_p1: "Fiqh al-ʿImrān (Islamic Urban Jurisprudence) is the specialized science concerned with deriving architectural and urban planning principles directly from Islamic legal sources. It aims to ensure that the built environment facilitates worship, protects the community, and aligns with the higher objectives (Maqāṣid) of Shari'ah.",
+                    about_p2: "Its primary sources are textual (Naqliyyah) such as the Qur'an and Sunnah, and rational (ʿAqliyyah) such as consensus (Ijmāʿ), analogy (Qiyās), and custom (ʿUrf). These sources establish foundational rules for urban life, from the purity of land to the rights of neighbors.",
+                    about_p3: "A critical role is played by \"Nawāzil\" literature (collections of fatwas on new issues) and books of jurisprudence, such as \"Al-Mi'yār al-Mu'rib\" by al-Wansharīsī. These texts provide practical solutions to real-world architectural problems, such as resolving disputes over shared walls, preventing visual harm (\"ḍarar al-kashf\") from minarets, and managing water resources, thereby shaping the physical form of the Islamic city.",
+                    about_dev: "Developed by Keltoum Kouaouci, MA Student in Islamic Archaeology.",
+                    // Test (Merged)
+                    test_upload_title: "Start Your Visual Analysis",
+                    test_upload_prompt: "Upload an image of the mosque you wish to analyze.",
+                    test_drop_zone_text: "Drag & drop a file here or <span class='font-semibold text-var(--color-gold)'>click to upload</span>",
+                    or_divider: "or",
+                    test_title: "Fiqh-based Mosque Analysis",
+                    test_subtitle: "Use the questionnaire below to analyze the image based on Fiqh al-ʿImrān principles.",
+                    show_case_study: "Show Applied Case Study",
+                    calculate_button: "Calculate Results",
+                    change_image_button: "Change Image",
+                    back_to_questionnaire: "Start New Analysis",
+                    test_results_title: "Analysis Report",
+                    option_yes: "Yes",
+                    option_no: "No",
+                    option_na: "Unsure / N/A",
+                    option_desc_label: "Description (Optional)",
+                    option_desc_placeholder: "Add your observations here...",
+                    // Questionnaire Sections
+                    section_1_title: "Section 1: Location and Position",
+                    section_2_title: "Section 2: Doors and Entrances",
+                    section_3_title: "Section 3: Prayer Hall (Qāʿat al-Ṣalāh)",
+                    section_4_title: "Section 4: Mihrab (Qibla Niche)",
+                    section_5_title: "Section 5: Courtyard (Ṣaḥn)",
+                    section_6_title: "Section 6: Minaret (Miʾdhanah)",
+                    section_7_title: "Section 7: Decoration (Zakhrafah)",
+                    // Questionnaire Questions
+                    q1_1: "Is the land the mosque is built on pure (tāhirah) and not usurped (maghṣūbah)?",
+                    q1_2: "Is the mosque located away from graves, in accordance with the prohibition?",
+                    q2_1: "Do the doors allow worshippers in a hurry to exit without cutting through rows of prayer?",
+                    q3_1: "Is the depth (qibla-wall to back) greater than its width to facilitate row-forming (taṣāff)?",
+                    q3_2: "Is the number of columns minimized to avoid cutting off prayer rows?",
+                    q4_1: "If a Qibla error was discovered, was it corrected (e.g., by adjusting rows, not just the niche)?",
+                    q5_1: "Is the courtyard free of trees or fountains that could cause harm (ḍarar) or distraction?",
+                    q6_1: "Is the minaret designed with barriers or narrow openings to prevent \"visual harm\" (ḍarar al-kashf) to neighbors?",
+                    q7_1: "Is the decoration simple, non-distracting, and free of images of animate beings?",
+                    // Results Feedback
+                    overall_conformity: "Overall Fiqhi Conformity",
+                    strength_points: "Strengths (Based on Fiqh Principles)",
+                    improvement_points: "Areas for Improvement (Based on Fiqh Principles)",
+                    feedback_q1_1_yes: "Land is pure and not usurped. (Conforms to the principle of Ṭahārah and justice).",
+                    feedback_q1_1_no: "Land status is problematic. (Violates the principle of Ṭahārah or justice; prayer may be invalid).",
+                    feedback_q1_2_yes: "Located away from graves. (Conforms to the Hadith prohibiting building mosques on graves).",
+                    feedback_q1_2_no: "Located on or adjacent to graves. (Violates the prohibition, which is a major concern).",
+                    feedback_q2_1_yes: "Door placement is correct. (Conforms to the principle of not harming worshippers).",
+                    feedback_q2_1_no: "Door placement causes harm. (Violates the principle of not harming worshippers by cutting rows).",
+                    feedback_q3_1_yes: "Hall shape is deep. (Conforms to the principle of facilitating complete rows, 'taṣāff').",
+                    feedback_q3_1_no: "Hall shape is wide. (May hinder row completion and visual connection to the Imam).",
+                    feedback_q3_2_yes: "Minimal columns. (Conforms to the fiqhi preference for uninterrupted rows).",
+                    feedback_q3_2_no: "Many columns. (Violates the principle of row continuity, 'qaṭʿ al-ṣufūf').",
+                    feedback_q4_1_yes: "Qibla was correctly adjusted. (Conforms to the obligation to correct the Qibla upon discovery).",
+                    feedback_q4_1_no: "Qibla error was not corrected. (Prayer direction is invalid, a serious fiqhi violation).",
+                    feedback_q5_1_yes: "Courtyard is clear. (Conforms to preventing harm, distraction, and impurity from birds/leaves).",
+                    feedback_q5_1_no: "Courtyard is cluttered. (May cause harm, distraction, or ritual impurity, which is discouraged).",
+                    feedback_q6_1_yes: "Minaret respects privacy. (Conforms to the fatwas of Ibn Rushd and al-Wansharīsī on 'ḍarar al-kashf').",
+                    feedback_q6_1_no: "Minaret violates privacy. (Violates neighbor's rights; a clear case of 'ḍarar' or harm).",
+                    feedback_q7_1_yes: "Decoration is simple. (Conforms to the principle of avoiding distraction, 'tashwīsh', during prayer).",
+                    feedback_q7_1_no: "Decoration is excessive or has images. (Violates the prohibition on images and causes distraction).",
+                    // Case Study
+                    case_study_title: "Case Study: Abdullah al-Maghrawi Mosque (Tamassin)",
+                    case_study_image_url: "https://placehold.co/800x600/E3D8C1/654321?text=Abdullah+al-Maghrawi+Mosque",
+                    case_study_strengths: [
+                        "Land Purity: Built on pure, non-usurped land.",
+                        "Minaret Privacy: The minaret's openings are high and narrow, fully respecting the 'ḍarar al-kashf' (visual harm) principle, as cited by al-Wansharīsī.",
+                        "Column Minimization: The prayer hall uses wide arches to minimize columns, adhering to the principle of not cutting prayer rows.",
+                        "Simple Decoration: Decoration is minimal, focusing on calligraphy, avoiding all animate images and distractions.",
+                    ],
+                    case_study_improvements: [
+                        "Qibla Correction: The original Mihrab had a slight deviation. This was corrected not by moving the niche, but by adjusting the prayer mats/rows, demonstrating a practical Fiqhi solution.",
+                        "Courtyard (Sahn): The sahn is clear and functional, without trees or fountains that could cause distraction or impurity, adhering to the principle of 'dar al-ḍarar' (preventing harm).",
+                    ],
+                },
+                ar: {
+                    // Nav
+                    nav_home: "الرئيسية",
+                    nav_about: "عن المشروع",
+                    nav_test: "الاختبار",
+                    // Home
+                    home_title: "اختبار فقه سيتي: قراءة التراث العمراني الإسلامي عبر الذكاء الاصطناعي",
+                    home_subtitle: "جسر رقمي يربط بين فقه العمران وعلم الآثار.",
+                    home_button: "ابدأ الاختبار",
+                    // About (Updated)
+                    about_title: "عن فقه العمران",
+                    about_p1: "فقه العمران هو العلم المختص باستنباط المبادئ التخطيطية والمعمارية من المصادر الشرعية الإسلامية. يهدف هذا العلم إلى ضمان أن البيئة المبنية تُسهل العبادة، وتحمي المجتمع، وتتوافق مع المقاصد العليا للشريعة.",
+                    about_p2: "مصادر هذا الفقه تنقسم إلى نقلية (كالقرآن والسنة) وعقلية (كالإجماع والقياس والعرف). هذه المصادر تؤسس لضوابط حاكمة للعمران، بدءاً من طهارة الأرض وصولاً إلى حقوق الجار.",
+                    about_p3: "تلعب كتب النوازل (فتاوى القضايا المستجدة) وفتاوى الفقهاء دوراً محورياً، مثل 'المعيار المُعرب' للونشريسي. هذه النصوص قدمت حلولاً عملية لمشاكل معمارية واقعية، كالفصل في نزاعات الجدران المشتركة، ومنع 'ضرر الكشف' من المآذن، وإدارة المياه، وبذلك ساهمت في تشكيل الملامح المادية للمدينة الإسلامية.",
+                    about_dev: "تم التطوير بواسطة كلثوم قواوسي، طالبة ماجستير في علم الآثار الإسلامية.",
+                    // Test (Merged)
+                    test_upload_title: "ابدأ التحليل البصري",
+                    test_upload_prompt: "ارفع صورة المسجد الذي تود تحليله.",
+                    test_drop_zone_text: "اسحب وأفلت الملف هنا أو <span class='font-semibold text-var(--color-gold)'>انقر للتحميل</span>",
+                    or_divider: "أو",
+                    test_title: "تحليل فقهي للمساجد",
+                    test_subtitle: "استخدم الاستبيان أدناه لتحليل الصورة بناءً على ضوابط فقه العمران.",
+                    show_case_study: "شاهد مثالاً تطبيقياً",
+                    calculate_button: "حساب النتائج",
+                    change_image_button: "تغيير الصورة",
+                    back_to_questionnaire: "بدء تحليل جديد",
+                    test_results_title: "تقرير التحليل",
+                    option_yes: "نعم",
+                    option_no: "لا",
+                    option_na: "غير متأكد / لا ينطبق",
+                    option_desc_label: "الوصف (اختياري)",
+                    option_desc_placeholder: "أضف ملاحظاتك هنا...",
+                    // Questionnaire Sections
+                    section_1_title: "القسم 1: الموقع والموضع",
+                    section_2_title: "القسم 2: الأبواب والمداخل",
+                    section_3_title: "القسم 3: قاعة الصلاة",
+                    section_4_title: "القسم 4: المحراب",
+                    section_5_title: "القسم 5: الصحن (الفناء)",
+                    section_6_title: "القسم 6: المئذنة",
+                    section_7_title: "القسم 7: الزخرفة",
+                    // Questionnaire Questions
+                    q1_1: "هل الأرض التي بُني عليها المسجد طاهرة وغير مغصوبة؟",
+                    q1_2: "هل يبعد المسجد عن المقابر، تطبيقاً للنهي الوارد؟",
+                    q2_1: "هل تسمح الأبواب بخروج المصلين المستعجلين دون قطع صفوف الصلاة (إيذاء المصلين)؟",
+                    q3_1: "هل عمق قاعة الصلاة (من جدار القبلة للخلف) أكبر من عرضها لتسهيل عملية 'التصاف'؟",
+                    q3_2: "هل تم التقليل من عدد الدعامات (الأعمدة) داخل القاعة لتجنب قطع صفوف المصلين؟",
+                    q4_1: "هل تم تصحيح اتجاه المحراب (أو الصفوف) في حال اكتشاف خطأ في اتجاه القبلة؟",
+                    q5_1: "هل الصحن خالٍ من الأشجار أو النافورات التي قد تسبب إيذاءً (كالرطوبة) أو تشتيتاً (تشويشاً)؟",
+                    q6_1: "هل صُممت المئذنة بحواجز أو فتحات ضيقة تمنع 'ضرر الكشف' على بيوت الجيران؟",
+                    q7_1: "هل الزخرفة بسيطة وغير مبالغ فيها، وخالية من صور ذوات الأرواح لتجنب التشويش؟",
+                    // Results Feedback
+                    overall_conformity: "المطابقة الفقهية الإجمالية",
+                    strength_points: "نقاط القوة (مبنية على الضوابط الفقهية)",
+                    improvement_points: "نقاط للتحسين (مبنية على الضوابط الفقهية)",
+                    feedback_q1_1_yes: "الأرض طاهرة وغير مغصوبة. (مطابق لضابط الطهارة والعدل).",
+                    feedback_q1_1_no: "وضع الأرض فيه إشكال. (مخالف لضابط الطهارة أو العدل، وقد يؤثر على صحة الصلاة).",
+                    feedback_q1_2_yes: "الموقع بعيد عن القبور. (مطابق للحديث الناهي عن بناء المساجد على القبور).",
+                    feedback_q1_2_no: "الموقع على أو ملاصق للقبور. (مخالف للنهي الشرعي، وهو إشكال كبير).",
+                    feedback_q2_1_yes: "مواضع الأبواب صحيحة. (مطابق لضابط عدم إيذاء المصلين).",
+                    feedback_q2_1_no: "مواضع الأبواب تسبب الأذى. (مخالف لضابط عدم الأذى بقطع الصفوف).",
+                    feedback_q3_1_yes: "شكل القاعة عميق. (مطابق لضابط تسهيل إتمام الصفوف 'التصاف').",
+                    feedback_q3_1_no: "شكل القاعة عريض. (قد يعيق إتمام الصفوف والتواصل البصري مع الإمام).",
+                    feedback_q3_2_yes: "أعمدة قليلة. (مطابق للضابط الفقهي بتجنب 'قطع الصفوف').",
+                    feedback_q3_2_no: "أعمدة كثيرة. (مخالف لضابط استمرارية الصفوف و'قطع الصفوف').",
+                    feedback_q4_1_yes: "تم تصحيح القبلة. (مطابق لوجوب تصحيح القبلة عند اكتشاف الخطأ).",
+                    feedback_q4_1_no: "لم يتم تصحيح الخطأ في القبلة. (اتجاه الصلاة غير صحيح، وهو مخالفة فقهية جسيمة).",
+                    feedback_q5_1_yes: "الصحن خالٍ ومناسب. (مطابق لضابط درء الضرر والتشويش ومنع النجاسات).",
+                    feedback_q5_1_no: "الصحن فيه عناصر مشتتة أو مؤذية. (قد يسبب ضرراً أو تشويشاً أو نجاسة، وهو مكروه).",
+                    feedback_q6_1_yes: "المئذنة تحترم الخصوصية. (مطابق لفتاوى ابن رشد والونشريسي في 'ضرر الكشف').",
+                    feedback_q6_1_no: "المئذنة تكشف الجيران. (مخالف لضوابط حقوق الجار، وهو 'ضرر' واضح).",
+                    feedback_q7_1_yes: "الزخرفة بسيطة. (مطابق لضابط تجنب 'التشويش' وإلهاء المصلي).",
+                    feedback_q7_1_no: "زخرفة مبالغ فيها أو تحوي صوراً. (مخالف للنهي عن الصور ومسبب للتشويش).",
+                    // Case Study
+                    case_study_title: "دراسة حالة: مسجد عبد الله المغراوي (تماسين)",
+                    case_study_image_url: "https://placehold.co/800x600/E3D8C1/654321?text=مسجد+عبد+الله+المغراوي",
+                    case_study_strengths: [
+                        "طهارة الأرض: بُني على أرض طاهرة غير مغصوبة.",
+                        "خصوصية المئذنة: فتحات المئذنة عالية وضيقة، محققة بالكامل لضابط 'ضرر الكشف' كما أورده الونشريسي.",
+                        "تقليل الأعمدة: استخدمت العقود العريضة لتقليل الأعمدة في قاعة الصلاة، التزاماً بضابط عدم قطع الصفوف.",
+                        "بساطة الزخرفة: الزخرفة بسيطة جداً (خطية)، تتجنب صور ذوات الأرواح وأي مسببات للتشويش.",
+                    ],
+                    case_study_improvements: [
+                        "تصحيح القبلة: المحراب الأصلي كان به انحراف طفيف، فتم تصحيح اتجاه الصلاة (الصفوف) وليس المحراب، وهو حل فقهي عملي.",
+                        "الصحن: الصحن خالٍ ووظيفي، لا يحوي أشجاراً أو نوافير قد تسبب تشتيتاً أو نجاسة، تطبيقاً لمبدأ 'درء الضرر'.",
+                    ],
+                }
+            };
+            
+            // --- Feedback Mapping ---
+            // Maps form input names to their corresponding feedback keys
+            const feedbackMap = {
+                'q1_1': { yes: 'feedback_q1_1_yes', no: 'feedback_q1_1_no' },
+                'q1_2': { yes: 'feedback_q1_2_yes', no: 'feedback_q1_2_no' },
+                'q2_1': { yes: 'feedback_q2_1_yes', no: 'feedback_q2_1_no' },
+                'q3_1': { yes: 'feedback_q3_1_yes', no: 'feedback_q3_1_no' },
+                'q3_2': { yes: 'feedback_q3_2_yes', no: 'feedback_q3_2_no' },
+                'q4_1': { yes: 'feedback_q4_1_yes', no: 'feedback_q4_1_no' },
+                'q5_1': { yes: 'feedback_q5_1_yes', no: 'feedback_q5_1_no' },
+                'q6_1': { yes: 'feedback_q6_1_yes', no: 'feedback_q6_1_no' },
+                'q7_1': { yes: 'feedback_q7_1_yes', no: 'feedback_q7_1_no' },
+            };
+
+
+            // --- DOM SELECTORS (Updated) ---
+            const pages = document.querySelectorAll('.page');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pageLinks = document.querySelectorAll('[data-page-link]');
+            const langEnBtn = document.getElementById('lang-en');
+            const langArBtn = document.getElementById('lang-ar');
+            
+            // Test Page Elements
+            const uploadContainer = document.getElementById('upload-container');
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('file-input');
+            const analysisContainer = document.getElementById('analysis-container');
+            const uploadedImage = document.getElementById('uploaded-image');
+            const changeImageBtn = document.getElementById('change-image-btn');
+
+            const fiqhQuestionnaireForm = document.getElementById('fiqh-questionnaire');
+            const showCaseStudyBtn = document.getElementById('show-case-study-btn');
+            
+            const resultsState = document.getElementById('results-state');
+            const resultsTitle = document.getElementById('results-title');
+            const resultsContent = document.getElementById('results-content');
+            const backToQuestionnaireBtn = document.getElementById('back-to-questionnaire-btn');
+
+
+            // --- NAVIGATION ---
+            function navigateTo(pageId) {
+                state.currentPage = pageId;
+                pages.forEach(page => {
+                    page.classList.toggle('active', page.id === pageId);
+                });
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.pageLink === pageId);
+                });
+                 window.scrollTo(0, 0);
+            }
+
+            pageLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    navigateTo(link.dataset.pageLink);
+                });
+            });
+
+            // --- LANGUAGE SWITCHER ---
+            function setLanguage(lang) {
+                state.currentLanguage = lang;
+                document.documentElement.lang = lang;
+                
+                langEnBtn.classList.toggle('text-var(--color-gold)', lang === 'en');
+                langEnBtn.classList.toggle('text-gray-400', lang !== 'en');
+                langArBtn.classList.toggle('text-var(--color-gold)', lang === 'ar');
+                langArBtn.classList.toggle('text-gray-400', lang !== 'ar');
+
+                document.querySelectorAll('[data-translate-key]').forEach(el => {
+                    const key = el.dataset.translateKey;
+                    if (translations[lang][key]) {
+                        el.innerHTML = translations[lang][key];
+                    }
+                });
+                
+                // NEW: Update placeholders
+                document.querySelectorAll('[placeholder-key]').forEach(el => {
+                    const key = el.getAttribute('placeholder-key');
+                    if (translations[lang][key]) {
+                        el.placeholder = translations[lang][key];
+                    }
+                });
+            }
+
+            langEnBtn.addEventListener('click', () => setLanguage('en'));
+            langArBtn.addEventListener('click', () => setLanguage('ar'));
+
+
+            // --- TEST PAGE LOGIC (MERGED) ---
+
+            // Image Upload Logic
+            function handleFiles(files) {
+                const file = files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        state.uploadedImageSrc = e.target.result;
+                        uploadedImage.src = state.uploadedImageSrc;
+                        uploadContainer.style.display = 'none';
+                        analysisContainer.style.display = 'block';
+                        resultsState.style.display = 'none';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+            
+            // Listen for form submission
+            fiqhQuestionnaireForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                calculateFiqhResults();
+                analysisContainer.style.display = 'none';
+                resultsState.style.display = 'block';
+                window.scrollTo(0, 0);
+            });
+            
+            // Listen for Case Study button
+            showCaseStudyBtn.addEventListener('click', () => {
+                showCaseStudy();
+                uploadContainer.style.display = 'none';
+                analysisContainer.style.display = 'none';
+                resultsState.style.display = 'block';
+                window.scrollTo(0, 0);
+            });
+            
+            // Listen for Back/Reset button
+            backToQuestionnaireBtn.addEventListener('click', resetTestPage);
+            changeImageBtn.addEventListener('click', resetTestPage);
+            
+            function resetTestPage() {
+                fiqhQuestionnaireForm.reset();
+                resultsContent.innerHTML = '';
+                resultsTitle.innerHTML = translations[state.currentLanguage]['test_results_title'];
+                state.uploadedImageSrc = null;
+                uploadedImage.src = '';
+                fileInput.value = '';
+                
+                resultsState.style.display = 'none';
+                analysisContainer.style.display = 'none';
+                uploadContainer.style.display = 'block';
+                window.scrollTo(0, 0);
+            }
+
+            function calculateFiqhResults() {
+                const lang = state.currentLanguage;
+                const formData = new FormData(fiqhQuestionnaireForm);
+                
+                let score = 0;
+                let totalQuestions = 0;
+                let strengthsHTML = '';
+                let improvementsHTML = '';
+                
+                for (const [questionName, mapping] of Object.entries(feedbackMap)) {
+                    const answer = formData.get(questionName);
+                    if (answer && answer !== 'na') {
+                        totalQuestions++;
+                        if (answer === 'yes') {
+                            score++;
+                            strengthsHTML += `<li>${translations[lang][mapping.yes]}</li>`;
+                        } else if (answer === 'no') {
+                            improvementsHTML += `<li>${translations[lang][mapping.no]}</li>`;
+                        }
+                    }
+                }
+                
+                const overallScore = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+                
+                // Set result title
+                resultsTitle.innerHTML = translations[lang]['test_results_title'];
+                
+                // Generate results HTML
+                generateResultsDisplay(overallScore, strengthsHTML, improvementsHTML, state.uploadedImageSrc);
+            }
+            
+            function showCaseStudy() {
+                const lang = state.currentLanguage;
+                
+                // Set result title
+                resultsTitle.innerHTML = translations[lang]['case_study_title'];
+                
+                const strengthsHTML = translations[lang]['case_study_strengths']
+                    .map(item => `<li>${item}</li>`).join('');
+                const improvementsHTML = translations[lang]['case_study_improvements']
+                    .map(item => `<li>${item}</li>`).join('');
+                
+                // Hardcoded score for the case study
+                const overallScore = 95; 
+                const imageUrl = translations[lang]['case_study_image_url'];
+                
+                generateResultsDisplay(overallScore, strengthsHTML, improvementsHTML, imageUrl);
+            }
+
+            function generateResultsDisplay(score, strengthsHTML, improvementsHTML, imageUrl) {
+                const lang = state.currentLanguage;
+                const overallLevel = score > 80 ? 'strong' : score > 60 ? 'medium' : 'weak';
+                
+                const imageHTML = imageUrl ? `<img src="${imageUrl}" alt="Analyzed Mosque" class="w-full h-64 object-cover rounded-lg mb-6 shadow-sm">` : '';
+
+                if (strengthsHTML === '') strengthsHTML = `<li>${lang === 'ar' ? 'لا توجد نقاط قوة مسجلة.' : 'No strength points recorded.'}</li>`;
+                if (improvementsHTML === '') improvementsHTML = `<li>${lang === 'ar' ? 'لا توجد نقاط تحسين مسجلة.' : 'No improvement points recorded.'}</li>`;
+                
+                const resultsHTML = `
+                    ${imageHTML}
+                
+                    <div class="result-item ${overallLevel} mb-8">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-semibold text-xl text-var(--color-brown)">${translations[lang]['overall_conformity']}</span>
+                            <span class="font-bold text-2xl text-var(--color-brown)">${score}%</span>
+                        </div>
+                        <div class="progress-bar-container h-6">
+                           <div class="progress-bar text-base leading-6" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="text-xl font-bold text-green-700 mb-3" data-translate-key="strength_points">${translations[lang]['strength_points']}</h3>
+                            <ul id="results-strengths" class="space-y-2 list-none">
+                                ${strengthsHTML}
+                            </ul>
+                        </div>
+                         <div>
+                            <h3 class="text-xl font-bold text-red-700 mb-3" data-translate-key="improvement_points">${translations[lang]['improvement_points']}</h3>
+                            <ul id="results-improvements" class="space-y-2 list-none">
+                                ${improvementsHTML}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                
+                resultsContent.innerHTML = resultsHTML;
+
+                // Animate progress bar
+                setTimeout(() => {
+                    const bar = resultsContent.querySelector('.progress-bar');
+                    if(bar) bar.style.width = `${score}%`;
+                }, 100);
+            }
+
+            // --- INITIALIZATION ---
+            setLanguage('ar'); // Default to Arabic as requested
+            navigateTo('home');
+        });
+    </script>
+</body>
+</html>
+
+
